@@ -34,7 +34,7 @@ Future<void> main(List<String> arguments) async {
       redirectUri: manifest.redirectUri,
     );
     final client = LivePreviewClient(
-      baseUrl: Uri.parse(options['base-url'] ?? 'https://$tenant.ngo.tools'),
+      baseUrl: livePreviewBaseUrl(tenant, baseUrl: options['base-url']),
     );
 
     final start = await client.start(request);

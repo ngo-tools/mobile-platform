@@ -42,7 +42,13 @@ dart run tool/live_preview.dart \
   --platform=ios
 ```
 
-Use `--platform=android` when the local device is an Android emulator. The tool
+Use `--platform=android` when the local device is an Android emulator. The
+tool requests the preview from `https://<slug>.ngo.tools`. Only when the user
+explicitly named another NGO.Tools instance, add its HTTPS origin, e.g.
+`--base-url=https://<slug>.ngo-tools-test.com` for the test system. The preview
+manifest and `tool/setup_app.dart` stay unchanged: they never contact the
+tenant, and the approved configuration brings the instance's API and sign-in
+endpoints. The tool
 takes the redirect, locales and modules from the preview manifest; pass
 `--modules=events,profile` only to narrow the request.
 

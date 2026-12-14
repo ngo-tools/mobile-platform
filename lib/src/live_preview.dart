@@ -12,6 +12,35 @@ typedef LivePreviewTransport =
 /// Modules a live preview can request from NGO.Tools.
 const livePreviewModules = {'contacts', 'events', 'profile'};
 
+/// Resolves the organization origin a live preview is requested from.
+///
+/// Without [baseUrl] this is the production instance
+/// `https://<tenant>.ngo.tools`. Another NGO.Tools instance, such as the test
+/// system, is passed as its HTTPS origin, e.g.
+/// `https://<tenant>.ngo-tools-test.com`.
+Uri livePreviewBaseUrl(String tenant, {String? baseUrl}) {
+  if (baseUrl == null || baseUrl.trim().isEmpty) {
+    return Uri.https('$tenant.ngo.tools');
+  }
+
+  final uri = Uri.tryParse(baseUrl.trim());
+
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty ||
+      (uri.path.isNotEmpty && uri.path != '/') ||
+      uri.hasQuery ||
+      uri.hasFragment) {
+    throw FormatException(
+      'The base URL "$baseUrl" must be an HTTPS origin such as '
+      'https://$tenant.ngo.tools.',
+    );
+  }
+
+  return Uri.parse(uri.origin);
+}
+
 /// The request of a live preview, sent before an admin approves it.
 final class LivePreviewRequest {
   /// Creates and validates a request.
