@@ -43,6 +43,20 @@ license-files = [{ path = "LICENSE", hash = 0x0 }]
 # `ignore` entry with a reason.
 unmaintained = "all"
 yanked = "deny"
+ignore = [
+    # Temporary: matrix-sdk 0.19.1 still depends on anymap2; matrix-sdk 0.20
+    # moves to anymap3. Upgrade auf matrix-sdk 0.20 nach der Demo.
+    { id = "RUSTSEC-2026-0319", reason = "anymap2 only via matrix-sdk 0.19.1; upgrade to matrix-sdk 0.20 after the demo" },
+    # Temporary: the bundled SQLite of libsqlite3-sys 0.38 (via rusqlite 0.40 in
+    # matrix-sdk-sqlite 0.19.1) is affected only when opening database and WAL
+    # files a less trusted party wrote; the app opens only its own store.
+    # matrix-sdk 0.20 uses rusqlite 0.41. Upgrade auf matrix-sdk 0.20 nach der Demo.
+    { id = "RUSTSEC-2026-0459", reason = "bundled SQLite via matrix-sdk-sqlite 0.19.1 opens only app-owned files; upgrade to matrix-sdk 0.20 after the demo" },
+    # Temporary: chrono is unmaintained without a safe upgrade; it comes in via
+    # oauth2 5.0 and matrix-sdk-ui 0.19.1. Upgrade auf matrix-sdk 0.20 nach der
+    # Demo, then re-check whether chrono is still required.
+    { id = "RUSTSEC-2026-0543", reason = "chrono only via oauth2 5.0 and matrix-sdk-ui 0.19.1; revisit with the matrix-sdk 0.20 upgrade after the demo" },
+]
 
 [bans]
 multiple-versions = "allow"
