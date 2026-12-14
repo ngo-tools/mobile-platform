@@ -189,10 +189,6 @@ void main() {
       Uri.parse('https://synthetic-demo.ngo.tools'),
     );
     expect(
-      livePreviewBaseUrl('synthetic-demo', baseUrl: ''),
-      Uri.parse('https://synthetic-demo.ngo.tools'),
-    );
-    expect(
       livePreviewBaseUrl(
         'synthetic-demo',
         baseUrl: 'https://synthetic-demo.test.invalid/',
@@ -201,6 +197,8 @@ void main() {
     );
 
     for (final invalid in [
+      '',
+      '   ',
       'http://synthetic-demo.test.invalid',
       'https://synthetic-demo.test.invalid/api/v3',
       'https://user@synthetic-demo.test.invalid',
@@ -213,29 +211,5 @@ void main() {
         reason: invalid,
       );
     }
-  });
-
-  test('requests the preview from the resolved instance', () async {
-    final uris = <Uri>[];
-    final client = LivePreviewClient(
-      baseUrl: livePreviewBaseUrl(
-        'synthetic-demo',
-        baseUrl: 'https://synthetic-demo.test.invalid',
-      ),
-      transport: (uri, body) async {
-        uris.add(uri);
-
-        return (201, startBody());
-      },
-    );
-
-    await client.start(request);
-
-    expect(
-      uris.single,
-      Uri.parse(
-        'https://synthetic-demo.test.invalid/api/v3/mobile-app-previews',
-      ),
-    );
   });
 }

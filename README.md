@@ -28,6 +28,10 @@ tests.
 For a concise German walkthrough, use the public
 [app-creation skill or manual path](docs/CREATE_TENANT_APP.md). The complete
 agent workflow lives in [`skills/create-ngo-tools-app`](skills/create-ngo-tools-app).
+The live preview uses the production instance `https://<slug>.ngo.tools` by
+default; pass `--base-url` to `tool/live_preview.dart` for another NGO.Tools
+instance such as the test system, see
+[Manuell zuerst ansehen](docs/CREATE_TENANT_APP.md#manuell-zuerst-ansehen).
 
 Use a public registration exported by NGO.Tools and pin the generated app to a
 reviewed Mobile Platform commit:

@@ -6,19 +6,31 @@ import 'package:path/path.dart' as path;
 import 'package:yaml/yaml.dart';
 
 Future<void> main(List<String> arguments) async {
+  exitCode = await runLivePreview(arguments, out: stdout, err: stderr);
+}
+
+/// Runs the live preview command and returns its exit code.
+///
+/// [transport] and [sleep] replace the network and the poll delay in tests.
+Future<int> runLivePreview(
+  List<String> arguments, {
+  required StringSink out,
+  required StringSink err,
+  LivePreviewTransport? transport,
+  Future<void> Function(Duration delay)? sleep,
+}) async {
   final options = _options(arguments);
 
   if (options == null) {
-    stderr.writeln(
+    err.writeln(
       'Usage: dart run tool/live_preview.dart '
       '--app=/absolute/path/preview-app '
       '--tenant=<organization-slug> '
       '[--modules=contacts,events] [--platform=ios|android] '
       '[--base-url=https://<organization-slug>.ngo.tools]',
     );
-    exitCode = 64;
 
-    return;
+    return 64;
   }
 
   try {
@@ -35,11 +47,12 @@ Future<void> main(List<String> arguments) async {
     );
     final client = LivePreviewClient(
       baseUrl: livePreviewBaseUrl(tenant, baseUrl: options['base-url']),
+      transport: transport,
     );
 
     final start = await client.start(request);
 
-    stdout
+    out
       ..writeln('Live-Vorschau angefordert für $tenant.')
       ..writeln('Ein Organisationsadmin öffnet jetzt diesen Link:')
       ..writeln('  ${start.authorizationUrl}')
@@ -50,13 +63,15 @@ Future<void> main(List<String> arguments) async {
       )
       ..writeln('Warte auf die Freigabe …');
 
-    final result = await client.waitForDecision(start);
+    final result = sleep == null
+        ? await client.waitForDecision(start)
+        : await client.waitForDecision(start, sleep: sleep);
 
     switch (result) {
       case LivePreviewApproved(:final configuration):
         _requireMatch(configuration, request);
         await _write(app, manifest, configuration);
-        stdout
+        out
           ..writeln('Freigegeben. Konfiguration geschrieben.')
           ..writeln(
             'Starten: cd ${app.path} && flutter run -t lib/main_development.dart',
@@ -65,25 +80,31 @@ Future<void> main(List<String> arguments) async {
             'Zugriff bis ${configuration.expiresAt.toLocal()} '
             '(Module: ${configuration.modules.join(', ')}).',
           );
+
+        return 0;
       case LivePreviewRejected(:final code):
-        stderr.writeln(switch (code) {
+        err.writeln(switch (code) {
           'access_denied' => 'Die Vorschau wurde abgelehnt.',
           'preview_revoked' => 'Die Vorschau wurde widerrufen.',
           'expired_preview' =>
             'Die Freigabe ist abgelaufen. Bitte neu starten.',
           _ => 'Die Vorschau ist nicht mehr gültig ($code).',
         });
-        exitCode = 1;
+
+        return 1;
       case LivePreviewPending():
-        stderr.writeln('Keine Entscheidung erhalten.');
-        exitCode = 1;
+        err.writeln('Keine Entscheidung erhalten.');
+
+        return 1;
     }
   } on FormatException catch (error) {
-    stderr.writeln('Live-Vorschau abgebrochen: ${error.message}');
-    exitCode = 1;
+    err.writeln('Live-Vorschau abgebrochen: ${error.message}');
+
+    return 1;
   } on Object catch (error) {
-    stderr.writeln('Live-Vorschau abgebrochen: $error');
-    exitCode = 1;
+    err.writeln('Live-Vorschau abgebrochen: $error');
+
+    return 1;
   }
 }
 

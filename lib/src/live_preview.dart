@@ -17,9 +17,11 @@ const livePreviewModules = {'contacts', 'events', 'profile'};
 /// Without [baseUrl] this is the production instance
 /// `https://<tenant>.ngo.tools`. Another NGO.Tools instance, such as the test
 /// system, is passed as its HTTPS origin, e.g.
-/// `https://<tenant>.ngo-tools-test.com`.
+/// `https://<tenant>.ngo-tools-test.com`. An explicitly empty value is
+/// rejected instead of falling back to production. The error never repeats
+/// the input, which may contain credentials.
 Uri livePreviewBaseUrl(String tenant, {String? baseUrl}) {
-  if (baseUrl == null || baseUrl.trim().isEmpty) {
+  if (baseUrl == null) {
     return Uri.https('$tenant.ngo.tools');
   }
 
@@ -33,8 +35,8 @@ Uri livePreviewBaseUrl(String tenant, {String? baseUrl}) {
       uri.hasQuery ||
       uri.hasFragment) {
     throw FormatException(
-      'The base URL "$baseUrl" must be an HTTPS origin such as '
-      'https://$tenant.ngo.tools.',
+      'The base URL must be an HTTPS origin without credentials or path, '
+      'such as https://$tenant.ngo.tools.',
     );
   }
 
