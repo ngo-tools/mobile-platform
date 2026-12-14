@@ -171,6 +171,33 @@ void main() {
     expect(supportText, isNot(contains('email')));
     expect(supportText, contains('permission_count=1'));
   });
+
+  test('diagnostics count a role permission once', () {
+    final snapshot = MobileDiagnosticsSnapshot.fromRuntime(
+      appId: 'mob_synthetic',
+      environment: MobileEnvironmentConfiguration(
+        environment: MobileEnvironment.staging,
+        id: 'env_synthetic',
+        apiBaseUrl: Uri.parse('https://staging.example.invalid/api/v3'),
+        configRevision: 'cfg_synthetic',
+        attestationMode: MobileAttestationMode.test,
+        oidc: MobileOidcConfiguration(
+          issuer: Uri.parse(
+            'https://identity.example.invalid/realms/synthetic',
+          ),
+          clientId: 'mobile-synthetic',
+          redirectUri: Uri.parse('ngotools-synthetic://oauth/callback'),
+          scopes: const ['openid'],
+        ),
+      ),
+      authStatus: MobileAuthStatus.authenticated,
+      capabilities: _capabilities(
+        permissions: const ['read contacts', 'write contacts'],
+      ),
+    );
+
+    expect(snapshot.permissionCount, 2);
+  });
 }
 
 Widget _shell({Key? key, required MobileRuntimeCapabilities capabilities}) =>

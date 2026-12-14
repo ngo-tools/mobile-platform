@@ -12,8 +12,7 @@ void main() {
       const GoldenApp(environment: MobileEnvironment.staging),
     );
 
-    expect(find.text('Golden App'), findsWidgets);
-    expect(find.text('Synthetic Golden App'), findsNothing);
+    expect(find.text(appDisplayName), findsWidgets);
     expect(find.text('Environment: staging'), findsOneWidget);
     expect(
       find.text('This environment shows sample data only.'),
@@ -100,26 +99,78 @@ void main() {
     expect(find.text('Contacts'), findsOneWidget);
   });
 
-  testWidgets('hides duties and diagnostics unless requested', (tester) async {
+  testWidgets(
+    'shows duties in a regular app and hides diagnostics on request',
+    (tester) async {
+      await tester.pumpWidget(
+        GoldenApp(
+          environment: MobileEnvironment.development,
+          authStatus: MobileAuthStatus.authenticated,
+          capabilities: _eventsCapabilities(),
+          eventsRepository: SyntheticEventsRepository(today: DateTime.now()),
+          showDiagnostics: false,
+        ),
+      );
+
+      expect(find.text('Events'), findsOneWidget);
+      expect(find.text('Duties'), findsOneWidget);
+      expect(find.text('Diagnostics'), findsNothing);
+    },
+  );
+
+  testWidgets('hides duties in a live preview', (tester) async {
     await tester.pumpWidget(
       GoldenApp(
         environment: MobileEnvironment.development,
+        configuration: _previewConfiguration(),
         authStatus: MobileAuthStatus.authenticated,
-        capabilities: MobileRuntimeCapabilities(
-          schemaVersion: 1,
-          features: const ['events'],
-          permissions: const ['profile:read'],
-          importsEnabled: false,
-          importTypes: const {},
-        ),
+        capabilities: _eventsCapabilities(),
         eventsRepository: SyntheticEventsRepository(today: DateTime.now()),
-        showDiagnostics: false,
       ),
     );
 
     expect(find.text('Events'), findsOneWidget);
     expect(find.text('Duties'), findsNothing);
-    expect(find.text('Diagnostics'), findsNothing);
+  });
+
+  testWidgets('hides the profile without the profile feature and permission', (
+    tester,
+  ) async {
+    var loads = 0;
+    Future<MobileUserProfile> loadProfile() async {
+      loads += 1;
+
+      return const MobileUserProfile(
+        name: 'Synthetic Tester',
+        email: 'tester@example.invalid',
+      );
+    }
+
+    for (final capabilities in [
+      null,
+      _eventsCapabilities(),
+      MobileRuntimeCapabilities(
+        schemaVersion: 1,
+        features: const ['profile'],
+        permissions: const [],
+        importsEnabled: false,
+        importTypes: const {},
+      ),
+    ]) {
+      await tester.pumpWidget(
+        GoldenApp(
+          environment: MobileEnvironment.development,
+          authStatus: MobileAuthStatus.authenticated,
+          capabilities: capabilities,
+          loadProfile: loadProfile,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Profile'), findsNothing);
+    }
+
+    expect(loads, 0);
   });
 
   testWidgets('shows the profile and signs out from it', (tester) async {
@@ -219,29 +270,7 @@ void main() {
 
   testWidgets('offers sign-in and marks a live preview', (tester) async {
     var signIns = 0;
-    final preview = MobileAppConfiguration(
-      appId: 'prv_01J00000000000000000000000',
-      tenant: 'synthetic-demo',
-      defaultLocale: 'de',
-      locales: const ['de', 'en'],
-      environments: {
-        MobileEnvironment.development: MobileEnvironmentConfiguration(
-          environment: MobileEnvironment.development,
-          id: 'env_01J00000000000000000000009',
-          apiBaseUrl: Uri.https('synthetic-demo.example.invalid', '/api/v3'),
-          configRevision: 'cfg_01J00000000000000000000009',
-          attestationMode: MobileAttestationMode.disabled,
-          oidc: MobileOidcConfiguration(
-            issuer: Uri.https('identity.example.invalid', '/realms/synthetic'),
-            clientId: 'mobile-preview-01j00000000000000000000000',
-            redirectUri: Uri.parse(
-              'ngotools-01j00000000000000000000000://oauth/callback',
-            ),
-            scopes: const ['openid', 'profile', 'email'],
-          ),
-        ),
-      },
-    );
+    final preview = _previewConfiguration();
 
     await tester.pumpWidget(
       GoldenApp(
@@ -324,3 +353,35 @@ void main() {
     expect(find.text('synthetic chat'), findsOneWidget);
   });
 }
+
+MobileRuntimeCapabilities _eventsCapabilities() => MobileRuntimeCapabilities(
+  schemaVersion: 1,
+  features: const ['events'],
+  permissions: const ['profile:read'],
+  importsEnabled: false,
+  importTypes: const {},
+);
+
+MobileAppConfiguration _previewConfiguration() => MobileAppConfiguration(
+  appId: 'prv_01J00000000000000000000000',
+  tenant: 'synthetic-demo',
+  defaultLocale: 'de',
+  locales: const ['de', 'en'],
+  environments: {
+    MobileEnvironment.development: MobileEnvironmentConfiguration(
+      environment: MobileEnvironment.development,
+      id: 'env_01J00000000000000000000009',
+      apiBaseUrl: Uri.https('synthetic-demo.example.invalid', '/api/v3'),
+      configRevision: 'cfg_01J00000000000000000000009',
+      attestationMode: MobileAttestationMode.disabled,
+      oidc: MobileOidcConfiguration(
+        issuer: Uri.https('identity.example.invalid', '/realms/synthetic'),
+        clientId: 'mobile-preview-01j00000000000000000000000',
+        redirectUri: Uri.parse(
+          'ngotools-01j00000000000000000000000://oauth/callback',
+        ),
+        scopes: const ['openid', 'profile', 'email'],
+      ),
+    ),
+  },
+);

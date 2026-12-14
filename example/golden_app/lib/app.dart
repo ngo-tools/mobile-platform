@@ -33,7 +33,7 @@ class GoldenApp extends StatelessWidget {
     this.onSignIn,
     this.onSignOut,
     this.confirmSignOut,
-    this.showDuties = false,
+    this.showDuties = true,
     this.showDiagnostics = kDebugMode,
     super.key,
   });
@@ -44,7 +44,8 @@ class GoldenApp extends StatelessWidget {
   /// Loads the signed-in user's profile for the profile screen.
   final Future<MobileUserProfile> Function()? loadProfile;
 
-  /// Whether the duties screen of the events module is shown.
+  /// Whether the duties screen of the events module is shown; live
+  /// previews never show it.
   final bool showDuties;
 
   /// Whether the technical diagnostics screen is shown; only in debug builds
@@ -126,7 +127,7 @@ class GoldenShell extends StatelessWidget {
     this.onSignIn,
     this.onSignOut,
     this.confirmSignOut,
-    this.showDuties = false,
+    this.showDuties = true,
     this.showDiagnostics = kDebugMode,
     super.key,
   });
@@ -152,6 +153,7 @@ class GoldenShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isGerman = Localizations.localeOf(context).languageCode == 'de';
     final environmentConfiguration = configuration.forEnvironment(environment);
+    final isLivePreview = configuration.appId.startsWith('prv_');
     final diagnostics = MobileDiagnosticsSnapshot.fromRuntime(
       appId: configuration.appId,
       environment: environmentConfiguration,
@@ -166,7 +168,7 @@ class GoldenShell extends StatelessWidget {
         selectedIcon: Icons.home,
         builder: (_) => GoldenHome(
           environment: environment,
-          isLivePreview: configuration.appId.startsWith('prv_'),
+          isLivePreview: isLivePreview,
           authStatus: authStatus,
           onSignIn: onSignIn,
           onSignOut: onSignOut,
@@ -211,7 +213,7 @@ class GoldenShell extends StatelessWidget {
               ),
         requirement: MobileRouteRequirement(features: const ['events']),
       ),
-      if (showDuties)
+      if (showDuties && !isLivePreview)
         MobileNavigationItem(
           id: 'duties',
           label: isGerman ? 'Dienste' : 'Duties',
@@ -245,7 +247,10 @@ class GoldenShell extends StatelessWidget {
             onSignOut: onSignOut,
             confirmSignOut: confirmSignOut,
           ),
-          requirement: MobileRouteRequirement(),
+          requirement: MobileRouteRequirement(
+            features: const ['profile'],
+            permissions: const ['profile:read'],
+          ),
         ),
       if (showDiagnostics)
         MobileNavigationItem(

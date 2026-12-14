@@ -8,6 +8,7 @@ final class MobileRuntimeCapabilities {
     required this.importsEnabled,
     required Map<String, MobileImportCapability> importTypes,
   }) : features = Set.unmodifiable(features),
+       reportedPermissions = Set.unmodifiable(permissions),
        permissions = Set.unmodifiable(normalizePermissions(permissions)),
        importTypes = Map.unmodifiable(importTypes);
 
@@ -38,6 +39,10 @@ final class MobileRuntimeCapabilities {
   /// Effective user permissions in both the role spelling (`read contacts`)
   /// and the API spelling (`contacts:read`).
   final Set<String> permissions;
+
+  /// Permissions exactly as the server reported them, without the added
+  /// API spellings; use it to count the user's effective permissions.
+  final Set<String> reportedPermissions;
 
   /// Whether imports are available at all.
   final bool importsEnabled;
