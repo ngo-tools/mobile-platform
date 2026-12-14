@@ -215,7 +215,7 @@
         "redirectUri": {
           "type": "string",
           "format": "uri",
-          "pattern": "^ngotools-[a-z0-9]+://oauth/callback$"
+          "pattern": "^ngotools-[a-z0-9]+(?:-[a-z0-9]+)*://oauth/callback$"
         },
         "scopes": {
           "type": "array",

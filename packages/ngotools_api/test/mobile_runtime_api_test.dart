@@ -46,6 +46,77 @@ void main() {
     await api.close();
   });
 
+  test('recognizes role permissions in the API spelling', () async {
+    final adapter = StubHttpClientAdapter((options) {
+      if (options.path == '/api/v3/me') {
+        return _jsonResponse({
+          'user': {
+            'id': 42,
+            'name': 'Synthetic Tester',
+            'email': 'tester@example.invalid',
+          },
+          'permissions': ['read contacts', 'write contacts', 'write events'],
+          'features': ['contacts'],
+        });
+      }
+
+      return _successfulResponse(options);
+    });
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.invalid'))
+      ..httpClientAdapter = adapter;
+    final api = NgoToolsMobileApi.testing(
+      dio: dio,
+      requestId: () => 'request-synthetic',
+    );
+
+    final capabilities = await api.fetchCapabilities();
+
+    expect(capabilities.hasPermission('read contacts'), isTrue);
+    expect(capabilities.hasPermission('contacts:read'), isTrue);
+    expect(capabilities.hasPermission('contacts:write'), isTrue);
+    expect(capabilities.hasPermission('events:write'), isTrue);
+    expect(capabilities.hasPermission('events:read'), isFalse);
+
+    await api.close();
+  });
+
+  test('normalizes only role permissions', () {
+    expect(
+      MobileRuntimeCapabilities.normalizePermissions(const [
+        'contacts:read',
+        'read contacts',
+        'manage contact notes',
+        'Read Contacts',
+        'contacts',
+      ]),
+      {
+        'contacts:read',
+        'read contacts',
+        'manage contact notes',
+        'contact-notes:manage',
+        'Read Contacts',
+        'contacts',
+      },
+    );
+  });
+
+  test('loads the signed-in profile', () async {
+    final adapter = StubHttpClientAdapter(_successfulResponse);
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.invalid'))
+      ..httpClientAdapter = adapter;
+    final api = NgoToolsMobileApi.testing(
+      dio: dio,
+      requestId: () => 'request-synthetic',
+    );
+
+    final profile = await api.fetchProfile();
+
+    expect(profile.name, 'Synthetic Tester');
+    expect(profile.email, 'tester@example.invalid');
+
+    await api.close();
+  });
+
   test('retries a transient read exactly once', () async {
     var capabilityAttempts = 0;
     final adapter = StubHttpClientAdapter((options) {

@@ -12,8 +12,13 @@ void main() {
       const GoldenApp(environment: MobileEnvironment.staging),
     );
 
-    expect(find.text('Synthetic Golden App'), findsOneWidget);
+    expect(find.text('Golden App'), findsWidgets);
+    expect(find.text('Synthetic Golden App'), findsNothing);
     expect(find.text('Environment: staging'), findsOneWidget);
+    expect(
+      find.text('This environment shows sample data only.'),
+      findsOneWidget,
+    );
     expect(find.byType(Semantics), findsWidgets);
   });
 
@@ -72,6 +77,79 @@ void main() {
     expect(find.text('Diagnostics'), findsOneWidget);
   });
 
+  testWidgets('recognizes contacts permissions in the role spelling', (
+    tester,
+  ) async {
+    final capabilities = MobileRuntimeCapabilities(
+      schemaVersion: 1,
+      features: const ['contacts'],
+      permissions: const ['read contacts', 'write contacts'],
+      importsEnabled: false,
+      importTypes: const {},
+    );
+
+    await tester.pumpWidget(
+      GoldenApp(
+        environment: MobileEnvironment.development,
+        authStatus: MobileAuthStatus.authenticated,
+        capabilities: capabilities,
+        contactsRepository: const SyntheticContactsRepository(),
+      ),
+    );
+
+    expect(find.text('Contacts'), findsOneWidget);
+  });
+
+  testWidgets('hides duties and diagnostics unless requested', (tester) async {
+    await tester.pumpWidget(
+      GoldenApp(
+        environment: MobileEnvironment.development,
+        authStatus: MobileAuthStatus.authenticated,
+        capabilities: MobileRuntimeCapabilities(
+          schemaVersion: 1,
+          features: const ['events'],
+          permissions: const ['profile:read'],
+          importsEnabled: false,
+          importTypes: const {},
+        ),
+        eventsRepository: SyntheticEventsRepository(today: DateTime.now()),
+        showDiagnostics: false,
+      ),
+    );
+
+    expect(find.text('Events'), findsOneWidget);
+    expect(find.text('Duties'), findsNothing);
+    expect(find.text('Diagnostics'), findsNothing);
+  });
+
+  testWidgets('shows the profile and signs out from it', (tester) async {
+    var signOuts = 0;
+
+    await tester.pumpWidget(
+      GoldenApp(
+        environment: MobileEnvironment.development,
+        authStatus: MobileAuthStatus.authenticated,
+        capabilities: SyntheticMobileFixture.capabilities,
+        loadProfile: () async => const MobileUserProfile(
+          name: 'Synthetic Tester',
+          email: 'tester@example.invalid',
+        ),
+        onSignIn: () async {},
+        onSignOut: () async => signOuts += 1,
+      ),
+    );
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Synthetic Tester'), findsOneWidget);
+    expect(find.text('tester@example.invalid'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(signOuts, 1);
+  });
+
   testWidgets('shows sanitized diagnostics', (tester) async {
     await tester.pumpWidget(
       GoldenApp(
@@ -122,6 +200,7 @@ void main() {
         authStatus: MobileAuthStatus.authenticated,
         capabilities: capabilities,
         eventsRepository: SyntheticEventsRepository(today: DateTime.now()),
+        showDuties: true,
       ),
     );
     await tester.tap(find.text('Events'));

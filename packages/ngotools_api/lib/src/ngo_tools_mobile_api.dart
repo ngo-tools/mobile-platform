@@ -34,6 +34,7 @@ import 'mobile_api_problem.dart';
 import 'mobile_chat.dart';
 import 'mobile_contact.dart';
 import 'mobile_events.dart';
+import 'mobile_profile.dart';
 import 'mobile_runtime_capabilities.dart';
 
 /// Connects the protected authentication session to an HTTP client.
@@ -95,6 +96,17 @@ final class NgoToolsMobileApi
 
   /// Emits whenever a denied request may indicate changed server access.
   Stream<void> get capabilityInvalidations => _capabilityInvalidations.stream;
+
+  /// Loads the signed-in user's own name and e-mail address.
+  Future<MobileUserProfile> fetchProfile() => _guard(() async {
+    final user = (await _runtimeApi.getCurrentUser()).data?.user;
+
+    if (user == null) {
+      throw _invalidResponse();
+    }
+
+    return MobileUserProfile(name: user.name, email: user.email);
+  });
 
   /// Loads effective features, permissions, and import capabilities.
   Future<MobileRuntimeCapabilities> fetchCapabilities() async {

@@ -262,6 +262,7 @@ abstract final class OrganizationAppSetup {
 
     final selectedModules = _strings(_map(manifest, 'features'), 'modules');
     await applyModuleSelection(directory, selectedModules);
+    await _rewriteAppShell(directory, appName: appName);
     await _rewritePubspec(
       directory,
       packageName: packageName,
@@ -442,6 +443,29 @@ abstract final class OrganizationAppSetup {
       ),
       'IPHONEOS_DEPLOYMENT_TARGET = 15.0;',
       'IPHONEOS_DEPLOYMENT_TARGET = 13.0;',
+    );
+  }
+
+  /// Names the app shell after the organization instead of the template.
+  static Future<void> _rewriteAppShell(
+    Directory directory, {
+    required String appName,
+  }) async {
+    final app = File(path.join(directory.path, 'lib', 'app.dart'));
+    final source = await app.readAsString();
+    const nameDeclaration = "const appDisplayName = 'Golden App';";
+
+    if (!source.contains(nameDeclaration)) {
+      throw const FormatException(
+        'The Golden App template no longer declares appDisplayName.',
+      );
+    }
+
+    await app.writeAsString(
+      source.replaceFirst(
+        nameDeclaration,
+        'const appDisplayName = ${_literal(appName)};',
+      ),
     );
   }
 
