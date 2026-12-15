@@ -21,11 +21,13 @@ void main() {
       'chat',
       'contacts',
       'events',
+      'notes',
       'profile',
     ]);
     expect(catalog['chat']?.status, 'planned');
     expect(catalog['contacts']?.status, 'available');
     expect(catalog['events']?.status, 'available');
+    expect(catalog['notes']?.status, 'planned');
     expect(catalog['profile']?.status, 'available');
   });
 
@@ -45,9 +47,16 @@ void main() {
   });
 
   test('searches identifiers and both localized texts', () {
-    expect(catalog.search('kontakte').single.id, 'contacts');
+    expect(catalog.search('kontakte').map((module) => module.id), [
+      'contacts',
+      'notes',
+    ]);
     expect(catalog.search('sanitized').single.id, 'profile');
-    expect(catalog.search('CONTACT').single.id, 'contacts');
+    expect(catalog.search('CONTACT').map((module) => module.id), [
+      'contacts',
+      'notes',
+    ]);
+    expect(catalog.search('gesprächsnotizen').single.id, 'notes');
   });
 
   test('validates dependencies and required API scopes in manifests', () {
@@ -88,6 +97,15 @@ void main() {
     expect(chat.package, 'ngotools_chat_module');
     expect(chat.apiScopes, ['chat:login', 'chat:read']);
     expect(chat.features, ['chat']);
+  });
+
+  test('describes the contact notes module contract', () {
+    final notes = catalog['notes']!;
+
+    expect(notes.requiredModules, ['contacts']);
+    expect(notes.apiScopes, ['contact-notes:read', 'contact-notes:write']);
+    expect(notes.permissions, ['contact-notes:read', 'contact-notes:write']);
+    expect(notes.features, ['contacts']);
   });
 
   test('rejects directory mismatches, missing dependencies, and cycles', () {
@@ -156,10 +174,14 @@ void main() {
     final chat = await File(
       path.join(repository.path, 'modules', 'chat', 'module.yaml'),
     ).readAsString();
+    final notes = await File(
+      path.join(repository.path, 'modules', 'notes', 'module.yaml'),
+    ).readAsString();
     final reversed = MobileModuleCatalog.load(
       schemaSource: schema,
       descriptorSources: {
         'modules/profile/module.yaml': profile,
+        'modules/notes/module.yaml': notes,
         'modules/events/module.yaml': events,
         'modules/contacts/module.yaml': contacts,
         'modules/chat/module.yaml': chat,

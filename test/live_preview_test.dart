@@ -127,6 +127,18 @@ void main() {
     );
   });
 
+  test('requests contact notes as the only writing module', () {
+    final withNotes = LivePreviewRequest(
+      tenant: 'synthetic-demo',
+      modules: const ['contacts', 'notes'],
+      platform: 'ios',
+      redirectUri: 'ngotools-synthetic-preview://oauth/callback',
+    );
+
+    expect(withNotes.modules, ['contacts', 'notes']);
+    expect(livePreviewModules, {'contacts', 'events', 'notes', 'profile'});
+  });
+
   test('rejects unsafe requests and configurations', () {
     expect(
       () => LivePreviewRequest(

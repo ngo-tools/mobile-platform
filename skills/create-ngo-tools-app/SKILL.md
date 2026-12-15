@@ -101,7 +101,10 @@ those values during the workflow.
    `flutter run -t lib/main_development.dart`. Do not ask the user to choose a
    platform for this preview. If no local device can be started, report that
    single limitation and preserve the ready preview. Ask the user to sign in
-   with NGO.Tools in the app.
+   with NGO.Tools in the app. If the app was started before the approval or
+   with `--use-application-binary`, press `R` (hot restart) in the
+   `flutter run` terminal first; otherwise it keeps the old configuration and
+   sign-in fails.
 10. Stop after the preview is visible. Invite feedback on screens, branding,
    and modules. Do not start registration merely because the preview build is
    successful.
@@ -142,10 +145,11 @@ the tenant after seeing or declining the local preview.
   repository or store accounts.
 - The first preview runs locally. It may contact the tenant only through
   `tool/live_preview.dart`, which needs a human admin approval and grants
-  8 hours of read-only access to the selected modules. It must not start
-  registration, reserve final identifiers, or require legal URLs. Never
-  approve a preview on the user's behalf; fall back to synthetic fixtures when
-  live previews are unavailable or declined.
+  8 hours of read-only access to the selected modules (write access only to
+  contact notes, when the user explicitly asked for the `notes` module). It
+  must not start registration, reserve final identifiers, or require legal
+  URLs. Never approve a preview on the user's behalf; fall back to synthetic
+  fixtures when live previews are unavailable or declined.
 - A registered app's development environment is synthetic, staging uses only
   the provisioned staging tenant,
   and production stays isolated.

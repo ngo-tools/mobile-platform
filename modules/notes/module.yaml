@@ -1,0 +1,28 @@
+apiVersion: mobile.ngo.tools/v1alpha1
+kind: MobileModule
+metadata:
+  id: notes
+  name:
+    de: Notizen
+    en: Notes
+  summary:
+    de: Liest und erfasst Gesprächsnotizen an Kontakten.
+    en: Reads and records conversation notes on contacts.
+status: planned
+delivery:
+  type: package
+  package: ngotools_contacts
+requires:
+  modules:
+    - contacts
+  apiScopes:
+    - contact-notes:read
+    - contact-notes:write
+  features:
+    - contacts
+  permissions:
+    - contact-notes:read
+    - contact-notes:write
+  devicePermissions: []
+deepLinks:
+  - /contacts/{id}/notes
