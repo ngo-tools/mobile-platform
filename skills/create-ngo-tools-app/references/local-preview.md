@@ -52,7 +52,8 @@ endpoints. The tool
 takes the redirect, locales and modules from the preview manifest; pass
 `--modules=events,profile` only to narrow the request. Live previews accept
 `contacts`, `events`, `notes` and `profile`. `notes` is a planned module and
-never part of a preview manifest: request it explicitly, e.g.
+never taken from a preview manifest (the tool ignores a `notes` entry there):
+request it explicitly, e.g.
 `--modules=contacts,events,notes,profile`, and only when the user explicitly
 asked to read or record conversation notes on contacts.
 

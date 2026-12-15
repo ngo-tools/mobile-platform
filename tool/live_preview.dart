@@ -59,7 +59,7 @@ Future<int> runLivePreview(
       ..writeln('und prüft den Code: ${start.userCode}')
       ..writeln(
         'Nur freigeben, wenn Du oder Dein Team diese Vorschau gerade selbst '
-        'gestartet habt. Die App darf danach 8 Stunden lang lesen.',
+        'gestartet habt. ${_accessNotice(request.modules)}',
       )
       ..writeln('Warte auf die Freigabe …');
 
@@ -107,6 +107,15 @@ Future<int> runLivePreview(
     return 1;
   }
 }
+
+/// Modules a live preview requests only when passed with `--modules`, never
+/// from the manifest: `notes` also grants write access to contact notes.
+const _explicitOnlyModules = {'notes'};
+
+String _accessNotice(List<String> modules) => modules.contains('notes')
+    ? 'Die App darf danach 8 Stunden lang lesen und Gesprächsnotizen an '
+          'Kontakten anlegen.'
+    : 'Die App darf danach 8 Stunden lang lesen.';
 
 void _requireMatch(
   LivePreviewConfiguration configuration,
@@ -190,7 +199,9 @@ Future<_PreviewManifest> _manifest(Directory app) async {
     ],
     modules: [
       for (final module in features['modules'] as YamlList)
-        if (livePreviewModules.contains('$module')) '$module',
+        if (livePreviewModules.contains('$module') &&
+            !_explicitOnlyModules.contains('$module'))
+          '$module',
     ],
   );
 }
