@@ -19,9 +19,10 @@ use matrix_sdk::{
 use matrix_sdk_crypto::types::events::UtdCause;
 use matrix_sdk_ui::timeline::{
     AttachmentConfig, AttachmentSource, EmbeddedEvent, EncryptedMessage, EventSendState,
-    EventTimelineItem, MembershipChange, MsgLikeContent, MsgLikeKind, Profile, RoomExt, Timeline,
-    TimelineDetails, TimelineEventItemId, TimelineFocus, TimelineItem as SdkTimelineItem,
-    TimelineItemContent, TimelineItemKind as SdkTimelineItemKind, VirtualTimelineItem,
+    EventTimelineItem, MembershipChange, MsgLikeContent, MsgLikeKind, Profile,
+    ReactionsByKeyBySender, RoomExt, ThreadSummary as SdkThreadSummary, Timeline, TimelineDetails,
+    TimelineEventItemId, TimelineFocus, TimelineItem as SdkTimelineItem, TimelineItemContent,
+    TimelineItemKind as SdkTimelineItemKind, VirtualTimelineItem,
 };
 use tokio::{sync::Mutex, task::JoinHandle};
 
@@ -335,7 +336,9 @@ impl ChatClient {
                 let room = client.get_room(&room_id).ok_or(ChatError::NotFound)?;
                 let timeline = room
                     .timeline_builder()
-                    .with_focus(TimelineFocus::Thread { root_event_id })
+                    .with_focus(TimelineFocus::Thread {
+                        thread_id: root_event_id,
+                    })
                     .build()
                     .await?;
                 Ok(Arc::new(timeline))
@@ -752,9 +755,7 @@ fn map_event(event: &EventTimelineItem, own_user_id: &UserId) -> EventItem {
         },
         content: event_content(event.content()),
         reply_to: msg_like.and_then(reply_preview),
-        reactions: msg_like
-            .map(|msg_like| reactions(msg_like, own_user_id))
-            .unwrap_or_default(),
+        reactions: reactions(event.reactions(), own_user_id),
         is_edited: msg_like.is_some_and(|msg_like| match &msg_like.kind {
             MsgLikeKind::Message(message) => message.is_edited(),
             _ => false,
@@ -764,14 +765,7 @@ fn map_event(event: &EventTimelineItem, own_user_id: &UserId) -> EventItem {
             .map(ToString::to_string),
         thread: msg_like
             .and_then(|msg_like| msg_like.thread_summary.as_ref())
-            .map(|summary| {
-                let latest = ready(&summary.latest_event);
-                ThreadSummary {
-                    reply_count: summary.num_replies,
-                    latest_sender: latest.map(|event| sender(&event.sender, &event.sender_profile)),
-                    latest_preview: latest.map(|event| message_preview(&event.content)),
-                }
-            }),
+            .and_then(thread_summary),
     }
 }
 
@@ -852,9 +846,22 @@ fn reply_preview(msg_like: &MsgLikeContent) -> Option<ReplyPreview> {
     })
 }
 
-fn reactions(msg_like: &MsgLikeContent, own_user_id: &UserId) -> Vec<Reaction> {
-    msg_like
-        .reactions
+/// The SDK keeps the summary of a thread whose replies were all redacted (with
+/// no replies left); for the app the message is then no thread root anymore.
+fn thread_summary(summary: &SdkThreadSummary) -> Option<ThreadSummary> {
+    if summary.num_replies == 0 {
+        return None;
+    }
+    let latest = ready(&summary.latest_event);
+    Some(ThreadSummary {
+        reply_count: summary.num_replies,
+        latest_sender: latest.map(|event| sender(&event.sender, &event.sender_profile)),
+        latest_preview: latest.map(|event| message_preview(&event.content)),
+    })
+}
+
+fn reactions(reactions: &ReactionsByKeyBySender, own_user_id: &UserId) -> Vec<Reaction> {
+    reactions
         .iter()
         .map(|(key, senders)| Reaction {
             key: key.clone(),
@@ -916,9 +923,11 @@ fn to_u64(value: usize) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use matrix_sdk_ui::timeline::TimelineEventItemId;
+    use matrix_sdk_ui::timeline::{
+        ThreadSummary as SdkThreadSummary, TimelineDetails, TimelineEventItemId,
+    };
 
-    use super::{item_id, EventKey};
+    use super::{item_id, thread_summary, EventKey};
     use crate::api::error::ChatError;
 
     #[test]
@@ -946,5 +955,16 @@ mod tests {
         })
         .unwrap_err();
         assert!(matches!(error, ChatError::InvalidInput { .. }));
+    }
+
+    #[test]
+    fn hides_threads_without_remaining_replies() {
+        let summary = |num_replies| SdkThreadSummary {
+            latest_event: TimelineDetails::Unavailable,
+            num_replies,
+        };
+
+        assert!(thread_summary(&summary(0)).is_none());
+        assert_eq!(thread_summary(&summary(2)).unwrap().reply_count, 2);
     }
 }
