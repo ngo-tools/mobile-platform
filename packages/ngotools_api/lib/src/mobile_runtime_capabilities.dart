@@ -8,8 +8,27 @@ final class MobileRuntimeCapabilities {
     required this.importsEnabled,
     required Map<String, MobileImportCapability> importTypes,
   }) : features = Set.unmodifiable(features),
-       permissions = Set.unmodifiable(permissions),
+       reportedPermissions = Set.unmodifiable(permissions),
+       permissions = Set.unmodifiable(normalizePermissions(permissions)),
        importTypes = Map.unmodifiable(importTypes);
+
+  /// Adds the API spelling `<resource>:<action>` for every permission the
+  /// server reports in the NGO.Tools role spelling `<action> <resource>`.
+  ///
+  /// `/api/me` lists the user's role permissions, such as `read contacts`,
+  /// while modules declare API scopes such as `contacts:read`. Both
+  /// spellings are kept, so either one satisfies a route requirement.
+  static Set<String> normalizePermissions(Iterable<String> permissions) => {
+    for (final permission in permissions) ...[
+      permission,
+      if (_rolePermission.firstMatch(permission) case final match?)
+        '${match.group(2)!.replaceAll(' ', '-')}:${match.group(1)}',
+    ],
+  };
+
+  static final _rolePermission = RegExp(
+    r'^([a-z]+) ([a-z][a-z0-9 -]*[a-z0-9])$',
+  );
 
   /// Version of the server capability schema.
   final int schemaVersion;
@@ -17,8 +36,13 @@ final class MobileRuntimeCapabilities {
   /// Effective Marketplace features.
   final Set<String> features;
 
-  /// Effective user permissions.
+  /// Effective user permissions in both the role spelling (`read contacts`)
+  /// and the API spelling (`contacts:read`).
   final Set<String> permissions;
+
+  /// Permissions exactly as the server reported them, without the added
+  /// API spellings; use it to count the user's effective permissions.
+  final Set<String> reportedPermissions;
 
   /// Whether imports are available at all.
   final bool importsEnabled;

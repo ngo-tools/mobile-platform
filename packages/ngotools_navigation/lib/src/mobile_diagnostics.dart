@@ -34,7 +34,7 @@ final class MobileDiagnosticsSnapshot {
     authStatus: authStatus.name,
     capabilitySchemaVersion: capabilities?.schemaVersion,
     features: capabilities?.features ?? const {},
-    permissionCount: capabilities?.permissions.length ?? 0,
+    permissionCount: capabilities?.reportedPermissions.length ?? 0,
     importTypeCount: capabilities?.importTypes.length ?? 0,
   );
 

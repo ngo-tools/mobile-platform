@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:ngotools_api/ngotools_api.dart';
@@ -12,6 +13,10 @@ import 'package:ngotools_navigation/ngotools_navigation.dart';
 
 import 'generated/mobile_app_config.dart';
 
+/// Name of the app in its shell; the app generator replaces it with
+/// `metadata.name` from the registration manifest.
+const appDisplayName = 'Golden App';
+
 /// Secret-free reference application for the NGO.Tools Golden Path.
 class GoldenApp extends StatelessWidget {
   /// Creates the reference app for [environment].
@@ -23,15 +28,29 @@ class GoldenApp extends StatelessWidget {
     this.contactsRepository,
     this.contactDraftManager,
     this.eventsRepository,
+    this.loadProfile,
     this.chatBuilder,
     this.onSignIn,
     this.onSignOut,
     this.confirmSignOut,
+    this.showDuties = true,
+    this.showDiagnostics = kDebugMode,
     super.key,
   });
 
   /// The environment selected at build time.
   final MobileEnvironment environment;
+
+  /// Loads the signed-in user's profile for the profile screen.
+  final Future<MobileUserProfile> Function()? loadProfile;
+
+  /// Whether the duties screen of the events module is shown; live
+  /// previews never show it.
+  final bool showDuties;
+
+  /// Whether the technical diagnostics screen is shown; only in debug builds
+  /// by default.
+  final bool showDiagnostics;
 
   /// Builds the chat destination when the chat module is part of the app.
   final Widget Function(BuildContext context, {required bool isGerman})?
@@ -81,10 +100,13 @@ class GoldenApp extends StatelessWidget {
       contactsRepository: contactsRepository,
       contactDraftManager: contactDraftManager,
       eventsRepository: eventsRepository,
+      loadProfile: loadProfile,
       chatBuilder: chatBuilder,
       onSignIn: onSignIn,
       onSignOut: onSignOut,
       confirmSignOut: confirmSignOut,
+      showDuties: showDuties,
+      showDiagnostics: showDiagnostics,
     ),
   );
 }
@@ -100,10 +122,13 @@ class GoldenShell extends StatelessWidget {
     this.contactsRepository,
     this.contactDraftManager,
     this.eventsRepository,
+    this.loadProfile,
     this.chatBuilder,
     this.onSignIn,
     this.onSignOut,
     this.confirmSignOut,
+    this.showDuties = true,
+    this.showDiagnostics = kDebugMode,
     super.key,
   });
 
@@ -114,6 +139,9 @@ class GoldenShell extends StatelessWidget {
   final ContactsRepository? contactsRepository;
   final ContactDraftManager? contactDraftManager;
   final EventsRepository? eventsRepository;
+  final Future<MobileUserProfile> Function()? loadProfile;
+  final bool showDuties;
+  final bool showDiagnostics;
   final Widget Function(BuildContext context, {required bool isGerman})?
   chatBuilder;
   final Future<void> Function()? onSignIn;
@@ -125,6 +153,7 @@ class GoldenShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isGerman = Localizations.localeOf(context).languageCode == 'de';
     final environmentConfiguration = configuration.forEnvironment(environment);
+    final isLivePreview = configuration.appId.startsWith('prv_');
     final diagnostics = MobileDiagnosticsSnapshot.fromRuntime(
       appId: configuration.appId,
       environment: environmentConfiguration,
@@ -139,7 +168,7 @@ class GoldenShell extends StatelessWidget {
         selectedIcon: Icons.home,
         builder: (_) => GoldenHome(
           environment: environment,
-          isLivePreview: configuration.appId.startsWith('prv_'),
+          isLivePreview: isLivePreview,
           authStatus: authStatus,
           onSignIn: onSignIn,
           onSignOut: onSignOut,
@@ -184,19 +213,20 @@ class GoldenShell extends StatelessWidget {
               ),
         requirement: MobileRouteRequirement(features: const ['events']),
       ),
-      MobileNavigationItem(
-        id: 'duties',
-        label: isGerman ? 'Dienste' : 'Duties',
-        icon: Icons.volunteer_activism_outlined,
-        selectedIcon: Icons.volunteer_activism,
-        builder: (_) => eventsRepository == null
-            ? _notConnected(isGerman)
-            : DutiesView(
-                repository: eventsRepository!,
-                labels: isGerman ? EventLabels.german : EventLabels.english,
-              ),
-        requirement: MobileRouteRequirement(features: const ['events']),
-      ),
+      if (showDuties && !isLivePreview)
+        MobileNavigationItem(
+          id: 'duties',
+          label: isGerman ? 'Dienste' : 'Duties',
+          icon: Icons.volunteer_activism_outlined,
+          selectedIcon: Icons.volunteer_activism,
+          builder: (_) => eventsRepository == null
+              ? _notConnected(isGerman)
+              : DutiesView(
+                  repository: eventsRepository!,
+                  labels: isGerman ? EventLabels.german : EventLabels.english,
+                ),
+          requirement: MobileRouteRequirement(features: const ['events']),
+        ),
       if (chatBuilder != null)
         MobileNavigationItem(
           id: 'chat',
@@ -206,22 +236,39 @@ class GoldenShell extends StatelessWidget {
           builder: (context) => chatBuilder!(context, isGerman: isGerman),
           requirement: MobileRouteRequirement(features: const ['chat']),
         ),
-      MobileNavigationItem(
-        id: 'diagnostics',
-        label: isGerman ? 'Diagnose' : 'Diagnostics',
-        icon: Icons.health_and_safety_outlined,
-        selectedIcon: Icons.health_and_safety,
-        builder: (_) => MobileDiagnosticsView(
-          snapshot: diagnostics,
-          labels: isGerman
-              ? MobileDiagnosticsLabels.german
-              : MobileDiagnosticsLabels.english,
+      if (loadProfile != null)
+        MobileNavigationItem(
+          id: 'profile',
+          label: isGerman ? 'Profil' : 'Profile',
+          icon: Icons.person_outline,
+          selectedIcon: Icons.person,
+          builder: (_) => ProfileView(
+            loadProfile: loadProfile!,
+            onSignOut: onSignOut,
+            confirmSignOut: confirmSignOut,
+          ),
+          requirement: MobileRouteRequirement(
+            features: const ['profile'],
+            permissions: const ['profile:read'],
+          ),
         ),
-      ),
+      if (showDiagnostics)
+        MobileNavigationItem(
+          id: 'diagnostics',
+          label: isGerman ? 'Diagnose' : 'Diagnostics',
+          icon: Icons.health_and_safety_outlined,
+          selectedIcon: Icons.health_and_safety,
+          builder: (_) => MobileDiagnosticsView(
+            snapshot: diagnostics,
+            labels: isGerman
+                ? MobileDiagnosticsLabels.german
+                : MobileDiagnosticsLabels.english,
+          ),
+        ),
     ];
 
     return MobileAdaptiveScaffold(
-      title: const Text('NGO.Tools'),
+      title: const Text(appDisplayName),
       breakpoint: NgoToolsLayout.navigationRailBreakpoint,
       items: items,
       authStatus: authStatus,
@@ -269,16 +316,6 @@ class GoldenHome extends StatelessWidget {
   final Future<bool> Function(BuildContext context, {required bool isGerman})?
   confirmSignOut;
 
-  Future<void> _signOut(BuildContext context, {required bool isGerman}) async {
-    final confirm = confirmSignOut;
-
-    if (confirm != null && !await confirm(context, isGerman: isGerman)) {
-      return;
-    }
-
-    await onSignOut!();
-  }
-
   @override
   Widget build(BuildContext context) {
     final isGerman = Localizations.localeOf(context).languageCode == 'de';
@@ -287,8 +324,8 @@ class GoldenHome extends StatelessWidget {
       padding: const EdgeInsets.all(NgoToolsLayout.sectionSpacing),
       children: [
         NgoToolsSectionCard(
-          title: isGerman ? 'Synthetische Golden App' : 'Synthetic Golden App',
-          leading: const Icon(Icons.shield_outlined),
+          title: appDisplayName,
+          leading: const Icon(Icons.home_outlined),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -297,13 +334,16 @@ class GoldenHome extends StatelessWidget {
                     ? 'Umgebung: ${environment.name}'
                     : 'Environment: ${environment.name}',
               ),
-              const SizedBox(height: NgoToolsLayout.compactSpacing),
-              NgoToolsStatusBanner(
-                status: NgoToolsStatus.success,
-                message: isGerman
-                    ? 'Diese Referenz enthält keine Produktionsdaten oder Zugangsdaten.'
-                    : 'This reference contains no production data or credentials.',
-              ),
+              if (!isLivePreview &&
+                  environment != MobileEnvironment.production) ...[
+                const SizedBox(height: NgoToolsLayout.compactSpacing),
+                NgoToolsStatusBanner(
+                  status: NgoToolsStatus.success,
+                  message: isGerman
+                      ? 'Diese Umgebung zeigt nur Beispieldaten.'
+                      : 'This environment shows sample data only.',
+                ),
+              ],
             ],
           ),
         ),
@@ -338,8 +378,14 @@ class GoldenHome extends StatelessWidget {
                   OutlinedButton(
                     onPressed: onSignOut == null
                         ? null
-                        : () =>
-                              unawaited(_signOut(context, isGerman: isGerman)),
+                        : () => unawaited(
+                            _signOut(
+                              context,
+                              isGerman: isGerman,
+                              onSignOut: onSignOut!,
+                              confirmSignOut: confirmSignOut,
+                            ),
+                          ),
                     child: Text(isGerman ? 'Abmelden' : 'Sign out'),
                   )
                 else
@@ -360,6 +406,112 @@ class GoldenHome extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+Future<void> _signOut(
+  BuildContext context, {
+  required bool isGerman,
+  required Future<void> Function() onSignOut,
+  Future<bool> Function(BuildContext context, {required bool isGerman})?
+  confirmSignOut,
+}) async {
+  if (confirmSignOut != null &&
+      !await confirmSignOut(context, isGerman: isGerman)) {
+    return;
+  }
+
+  await onSignOut();
+}
+
+/// Shows the signed-in user's name and e-mail address and offers sign-out.
+class ProfileView extends StatefulWidget {
+  /// Creates the profile screen.
+  const ProfileView({
+    required this.loadProfile,
+    this.onSignOut,
+    this.confirmSignOut,
+    super.key,
+  });
+
+  /// Loads the profile through the NGO.Tools API.
+  final Future<MobileUserProfile> Function() loadProfile;
+
+  /// Signs out, if available.
+  final Future<void> Function()? onSignOut;
+
+  /// Asks before signing out; `false` cancels.
+  final Future<bool> Function(BuildContext context, {required bool isGerman})?
+  confirmSignOut;
+
+  @override
+  State<ProfileView> createState() => _ProfileViewState();
+}
+
+class _ProfileViewState extends State<ProfileView> {
+  late Future<MobileUserProfile> _profile = widget.loadProfile();
+
+  @override
+  Widget build(BuildContext context) {
+    final isGerman = Localizations.localeOf(context).languageCode == 'de';
+
+    return FutureBuilder<MobileUserProfile>(
+      future: _profile,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return NgoToolsEmptyState(
+            title: isGerman
+                ? 'Profil nicht verfügbar'
+                : 'Profile not available',
+            message: isGerman
+                ? 'Das Profil konnte nicht geladen werden.'
+                : 'The profile could not be loaded.',
+            action: TextButton(
+              onPressed: () => setState(() => _profile = widget.loadProfile()),
+              child: Text(isGerman ? 'Erneut versuchen' : 'Try again'),
+            ),
+          );
+        }
+
+        final profile = snapshot.data;
+
+        if (profile == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final onSignOut = widget.onSignOut;
+
+        return ListView(
+          padding: const EdgeInsets.all(NgoToolsLayout.sectionSpacing),
+          children: [
+            NgoToolsSectionCard(
+              title: profile.name,
+              leading: const Icon(Icons.person_outline),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(profile.email),
+                  if (onSignOut != null) ...[
+                    const SizedBox(height: NgoToolsLayout.spacing),
+                    OutlinedButton(
+                      onPressed: () => unawaited(
+                        _signOut(
+                          context,
+                          isGerman: isGerman,
+                          onSignOut: onSignOut,
+                          confirmSignOut: widget.confirmSignOut,
+                        ),
+                      ),
+                      child: Text(isGerman ? 'Abmelden' : 'Sign out'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

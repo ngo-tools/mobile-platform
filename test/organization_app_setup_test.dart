@@ -150,6 +150,11 @@ void main() {
       iosEntitlements,
       contains('<string>applinks:mobile.example.invalid</string>'),
     );
+    final appShell = await _read(output, 'lib/app.dart');
+    expect(
+      appShell,
+      contains("const appDisplayName = 'Synthetic Golden App';"),
+    );
     expect(provenance['platform_ref'], platformRef);
     expect(provenance['app_id'], 'mob_01J00000000000000000000000');
     expect(provenance['app_version'], '0.1.0');
@@ -237,6 +242,45 @@ void main() {
     expect(documentation, contains('## Profile (`profile`)'));
     expect(documentation, contains('## Contacts (`contacts`)'));
     expect(generatedManifest, isNot(contains('    - contacts\n')));
+  });
+
+  test('accepts a preview redirect derived from a hyphenated slug', () async {
+    const redirect = 'ngotools-synthetic-demo-preview';
+    final source = (await registration.readAsString())
+        .replaceFirst('ngotools-01j00000000000000000000000', redirect)
+        .replaceFirst(
+          'name: Synthetic Golden App',
+          "name: Synthetic Club's App",
+        );
+    final previewRegistration = File(
+      path.join(temporary.path, 'hyphenated-preview.yaml'),
+    );
+    await previewRegistration.writeAsString(source);
+    final output = Directory(path.join(temporary.path, 'hyphenated-preview'));
+
+    await OrganizationAppSetup.generate(
+      repository: repository,
+      registration: previewRegistration,
+      output: output,
+      platformRef: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    );
+
+    expect(
+      await _read(output, 'android/app/src/main/AndroidManifest.xml'),
+      contains('android:scheme="$redirect"'),
+    );
+    expect(
+      await _read(output, 'ios/Runner/Info.plist'),
+      contains('<string>$redirect</string>'),
+    );
+    expect(
+      await _read(output, 'lib/generated/mobile_app_config.dart'),
+      contains('$redirect://oauth/callback'),
+    );
+    expect(
+      await _read(output, 'lib/app.dart'),
+      contains(r"const appDisplayName = 'Synthetic Club\'s App';"),
+    );
   });
 
   test('never overwrites an existing output directory', () async {

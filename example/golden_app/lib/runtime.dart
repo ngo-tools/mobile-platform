@@ -157,6 +157,7 @@ final class _GoldenRuntimeState extends State<GoldenRuntime> {
                 eventsRepository: authenticated
                     ? NgoToolsEventsRepository(api)
                     : null,
+                loadProfile: authenticated ? api.fetchProfile : null,
                 chatBuilder: authenticated ? _chat?.build : null,
                 onSignIn: auth.signIn,
                 onSignOut: _signOut,

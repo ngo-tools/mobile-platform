@@ -123,6 +123,36 @@ void main() {
     );
   });
 
+  test('accepts hyphenated redirect schemes like the live preview', () {
+    String withRedirect(String scheme) => manifestSource.replaceFirst(
+      'ngotools-01j00000000000000000000000://',
+      '$scheme://',
+    );
+
+    expect(
+      ManifestValidator.validate(
+        manifestSource: withRedirect('ngotools-synthetic-demo-preview'),
+        schemaSource: schemaSource,
+      ).errors,
+      isEmpty,
+    );
+
+    for (final scheme in [
+      'ngotools--double',
+      'ngotools-trailing-',
+      'ngotools-Upper',
+    ]) {
+      expect(
+        ManifestValidator.validate(
+          manifestSource: withRedirect(scheme),
+          schemaSource: schemaSource,
+        ).isValid,
+        isFalse,
+        reason: scheme,
+      );
+    }
+  });
+
   test('reports malformed YAML instead of throwing', () {
     final result = ManifestValidator.validate(
       manifestSource: 'metadata: [',
