@@ -9,7 +9,10 @@ import 'package:ngotools_testing/ngotools_testing.dart';
 void main() {
   testWidgets('shows the selected synthetic environment', (tester) async {
     await tester.pumpWidget(
-      const GoldenApp(environment: MobileEnvironment.staging),
+      GoldenApp(
+        environment: MobileEnvironment.staging,
+        configuration: SyntheticMobileFixture.configuration,
+      ),
     );
 
     expect(find.text(appDisplayName), findsWidgets);
@@ -105,6 +108,7 @@ void main() {
       await tester.pumpWidget(
         GoldenApp(
           environment: MobileEnvironment.development,
+          configuration: SyntheticMobileFixture.configuration,
           authStatus: MobileAuthStatus.authenticated,
           capabilities: _eventsCapabilities(),
           eventsRepository: SyntheticEventsRepository(today: DateTime.now()),
@@ -248,6 +252,7 @@ void main() {
     await tester.pumpWidget(
       GoldenApp(
         environment: MobileEnvironment.development,
+        configuration: SyntheticMobileFixture.configuration,
         authStatus: MobileAuthStatus.authenticated,
         capabilities: capabilities,
         eventsRepository: SyntheticEventsRepository(today: DateTime.now()),
