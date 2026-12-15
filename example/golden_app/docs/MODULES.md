@@ -52,6 +52,22 @@ Shows events with agenda and team, own services, and asks for availability.
 
 Zeigt Termine mit Ablauf und Team, eigene Dienste und fragt die Verfügbarkeit ab.
 
+## Notes (`notes`)
+
+- German: Notizen
+- Status: `planned`
+- Delivery: `package` (`ngotools_contacts`)
+- Required modules: `contacts`
+- API scopes: `contact-notes:read`, `contact-notes:write`
+- Features: `contacts`
+- Permissions: `contact-notes:read`, `contact-notes:write`
+- Device permissions: none
+- Deep links: `/contacts/{id}/notes`
+
+Reads and records conversation notes on contacts.
+
+Liest und erfasst Gesprächsnotizen an Kontakten.
+
 ## Profile (`profile`)
 
 - German: Profil

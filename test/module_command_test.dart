@@ -37,7 +37,10 @@ void main() {
     expect(list.exitCode, 0);
     expect(list.stdout, contains('contacts\tavailable\tContacts'));
     expect(search.exitCode, 0);
-    expect(search.stdout, 'contacts\tavailable\tContacts\n');
+    expect(
+      search.stdout,
+      'contacts\tavailable\tContacts\nnotes\tplanned\tNotes\n',
+    );
     expect(explain.exitCode, 0);
     expect(explain.stdout, contains('API scopes: profile:read'));
   });

@@ -207,7 +207,9 @@ abstract final class OrganizationAppSetup {
         );
       }
 
-      return file.readAsString();
+      // Await the read inside the try block: returning the bare future lets
+      // the finally block delete the directory before the file is opened.
+      return await file.readAsString();
     } finally {
       await temporary.delete(recursive: true);
     }

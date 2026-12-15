@@ -50,7 +50,12 @@ manifest and `tool/setup_app.dart` stay unchanged: they never contact the
 tenant, and the approved configuration brings the instance's API and sign-in
 endpoints. The tool
 takes the redirect, locales and modules from the preview manifest; pass
-`--modules=events,profile` only to narrow the request.
+`--modules=events,profile` only to narrow the request. Live previews accept
+`contacts`, `events`, `notes` and `profile`. `notes` is a planned module and
+never taken from a preview manifest (the tool ignores a `notes` entry there):
+request it explicitly, e.g.
+`--modules=contacts,events,notes,profile`, and only when the user explicitly
+asked to read or record conversation notes on contacts.
 
 1. Show the printed approval link and code to the user. An organization admin
    opens the link, compares the code and approves. Tell the user to approve
@@ -65,8 +70,12 @@ takes the redirect, locales and modules from the preview manifest; pass
 
 The preview token can read only the approved modules (`profile:read`,
 `contacts:read`, `events:read`). Writing actions, such as answering event
-availability, are rejected and the app shows a read-only notice. Admins can
-revoke a preview at any time under Settings → Mobile Apps.
+availability, are rejected and the app shows a read-only notice. The only
+exception is `notes`: it grants `contact-notes:read` and `contact-notes:write`
+for the notes on a contact (`/api/v3/contacts/{id}/notes`, list and create
+only; notes cannot be changed or deleted). Tell the user that the admin
+approves write access to conversation notes. Admins can revoke a preview at any
+time under Settings → Mobile Apps.
 
 ## Show the preview
 
@@ -82,6 +91,13 @@ In the generated preview repository:
    ```bash
    flutter run -t lib/main_development.dart
    ```
+
+   The approved configuration is compiled into the app. If the app was
+   already running before the approval, or was started with
+   `--use-application-binary` from an earlier build, it still uses the old
+   configuration and sign-in fails. Press `R` (hot restart) in the
+   `flutter run` terminal after the tool reports the approval, then sign in
+   again.
 
 5. Ask the user to tap "Mit NGO.Tools anmelden" and sign in in the system
    browser. The start screen marks the app as a live preview.

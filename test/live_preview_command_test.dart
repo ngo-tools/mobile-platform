@@ -86,6 +86,70 @@ features:
     expect('$out$err', isNot(contains('synthetic-user')));
   });
 
+  Future<(String, List<Object?>)> start(
+    List<String> arguments, {
+    String manifestModules = '[events, profile]',
+  }) async {
+    final manifest = File(path.join(app.path, 'ngo-tools.mobile.yaml'));
+    await manifest.writeAsString(
+      (await manifest.readAsString()).replaceFirst(
+        'modules: [events, profile]',
+        'modules: $manifestModules',
+      ),
+    );
+    final out = StringBuffer();
+    final requested = <Object?>[];
+
+    await runLivePreview(
+      ['--app=${app.path}', '--tenant=synthetic-demo', ...arguments],
+      out: out,
+      err: StringBuffer(),
+      transport: (uri, body) async {
+        if (uri.path.endsWith('/mobile-app-previews')) {
+          requested.add(body['modules']);
+
+          return (
+            201,
+            <String, Object?>{
+              'data': {
+                'preview_id': 'prv_01J00000000000000000000000',
+                'poll_token': 'synthetic-poll-token',
+                'user_code': 'K7QM-2XRA-P9TD',
+                'authorization_url':
+                    'https://synthetic-demo.test.invalid/mobile-app-previews/K7QM-2XRA-P9TD',
+                'expires_in': 2,
+                'poll_interval': 1,
+              },
+            },
+          );
+        }
+
+        return (410, <String, Object?>{'code': 'expired_preview'});
+      },
+      sleep: (_) async {},
+    );
+
+    return ('$out', requested);
+  }
+
+  test('requests notes only when passed explicitly with --modules', () async {
+    final (out, requested) = await start(
+      const [],
+      manifestModules: '[contacts, notes]',
+    );
+
+    expect(requested.single, ['contacts']);
+    expect(out, contains('8 Stunden lang lesen.'));
+    expect(out, isNot(contains('Gesprächsnotizen')));
+  });
+
+  test('discloses write access to notes before the approval', () async {
+    final (out, requested) = await start(const ['--modules=contacts,notes']);
+
+    expect(requested.single, ['contacts', 'notes']);
+    expect(out, contains('lesen und Gesprächsnotizen an Kontakten anlegen.'));
+  });
+
   test('keeps production as the default without --base-url', () {
     expect(
       livePreviewBaseUrl('synthetic-demo'),
