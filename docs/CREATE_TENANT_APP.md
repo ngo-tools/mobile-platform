@@ -78,6 +78,13 @@ keine Produktionsdaten oder Zugangsdaten. Mit echten Daten verbindet sie
 `dart run tool/live_preview.dart --app=<absoluter Pfad> --tenant=<slug>`
 nach der Freigabe durch einen Organisationsadmin.
 
+Standardmäßig verbindet sich die Vorschau mit `https://<slug>.ngo.tools`. Für
+eine andere NGO.Tools-Instanz, etwa das Testsystem, gibst Du zusätzlich
+`--base-url=https://<slug>.ngo-tools-test.com` an. Dem Agenten nennst Du dafür
+die Adresse der Instanz zusammen mit dem Auftrag, z. B. „Andere Instanz:
+Testsystem, https://<slug>.ngo-tools-test.com“; ohne diesen Hinweis nutzt er
+Produktion und fragt nicht nach.
+
 ## Später manuell mit dem Tenant verbinden
 
 Der manuelle Weg ist für Entwickler gedacht, die die von NGO.Tools exportierte

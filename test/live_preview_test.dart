@@ -182,4 +182,34 @@ void main() {
     expect(source, contains("scopes: ['openid', 'profile', 'email']"));
     expect(source, isNot(contains('synthetic-poll-token')));
   });
+
+  test('resolves the organization URL of the requested instance', () {
+    expect(
+      livePreviewBaseUrl('synthetic-demo'),
+      Uri.parse('https://synthetic-demo.ngo.tools'),
+    );
+    expect(
+      livePreviewBaseUrl(
+        'synthetic-demo',
+        baseUrl: 'https://synthetic-demo.test.invalid/',
+      ),
+      Uri.parse('https://synthetic-demo.test.invalid'),
+    );
+
+    for (final invalid in [
+      '',
+      '   ',
+      'http://synthetic-demo.test.invalid',
+      'https://synthetic-demo.test.invalid/api/v3',
+      'https://user@synthetic-demo.test.invalid',
+      'https://synthetic-demo.test.invalid?tenant=other',
+      'synthetic-demo.test.invalid',
+    ]) {
+      expect(
+        () => livePreviewBaseUrl('synthetic-demo', baseUrl: invalid),
+        throwsFormatException,
+        reason: invalid,
+      );
+    }
+  });
 }

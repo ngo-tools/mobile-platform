@@ -22,6 +22,17 @@ file, account, or checkout. Do not offer choices, example tenants, URLs,
 demo tenants, staging tenants, or fallback environments. Use exactly the slug
 the user supplies.
 
+### Optional: another NGO.Tools instance
+
+By default the preview connects to the production instance
+`https://<slug>.ngo.tools`. Do not ask about the instance. Only when the user
+explicitly names another NGO.Tools instance for the preview, for example
+"Andere Instanz, z. B. Testsystem" with `https://<slug>.ngo-tools-test.com`,
+set `PREVIEW_BASE_URL` to exactly that HTTPS origin (no path) and pass it to
+`tool/live_preview.dart` as `--base-url`. The slug question stays mandatory;
+never derive the slug from that URL and never switch instances on your own,
+for example after a declined or unavailable preview.
+
 After loading the platform catalog, ask which currently available modules
 should be visible in the first preview. Present them as a multiple-choice or
 multi-select question and say explicitly that further available modules can be
@@ -81,7 +92,8 @@ those values during the workflow.
    requirements. Use only modules marked `available`. Leave unknown future
    product scope open instead of inventing it.
 8. Request the live preview with `tool/live_preview.dart` as described in the
-   workflow. Show the approval link and code, and wait for the admin. If live
+   workflow, adding `--base-url="$PREVIEW_BASE_URL"` only when the user named
+   another instance. Show the approval link and code, and wait for the admin. If live
    previews are unavailable or declined, continue with synthetic fixtures and
    say so.
 9. Run `flutter pub get`, `flutter analyze`, focused tests, and a development
@@ -122,7 +134,8 @@ the tenant after seeing or declining the local preview.
 
 - One generated app belongs to one tenant; never add runtime tenant selection.
 - The organization slug is mandatory user input. Never replace it with a
-  guessed, demo, or staging tenant.
+  guessed, demo, or staging tenant. Use another instance than production only
+  when the user explicitly supplies its base URL.
 - Initial module selection is not a permanent product limit. Further available
   modules may be added later through the platform workflow.
 - Self-service apps default to `customer_owned`; do not ask who owns the
