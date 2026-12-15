@@ -86,7 +86,10 @@ pub(crate) async fn build_client(params: ClientParams) -> Result<(Client, Arc<At
     let mut builder = Client::builder()
         .homeserver_url(&params.homeserver_url)
         .sqlite_store_with_config_and_cache_path(store_config, Some(cache_dir))
-        .sliding_sync_version_builder(matrix_sdk::sliding_sync::VersionBuilder::Native)
+        .sliding_sync_version_builder(matrix_sdk::sliding_sync::VersionBuilder::Unstable)
+        // The notification extension only resolves one event and does not need
+        // the event cache, which would cost some of its limited memory.
+        .with_event_cache(!params.low_memory)
         .handle_refresh_tokens()
         // Thread replies leave the main timeline and appear as summaries on
         // the thread root; thread timelines show them.
@@ -277,4 +280,35 @@ pub(crate) async fn forget_session(client: &Client) -> Result<()> {
         .remove_custom_value(SESSION_KEY)
         .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{build_client, ClientParams};
+
+    #[tokio::test]
+    async fn disables_the_event_cache_only_for_the_notification_extension() {
+        for low_memory in [false, true] {
+            let dir = std::env::temp_dir().join(format!(
+                "ngotools-event-cache-{}-{low_memory}",
+                std::process::id()
+            ));
+            let (client, _) = build_client(ClientParams {
+                homeserver_url: "https://chat.example.invalid".to_owned(),
+                data_dir: dir.join("data").to_string_lossy().into_owned(),
+                cache_dir: dir.join("cache").to_string_lossy().into_owned(),
+                store_key: vec![7; 32],
+                dev_root_certificate_pem: None,
+                cross_process_holder: None,
+                low_memory,
+            })
+            .await
+            .unwrap();
+
+            assert_eq!(client.event_cache().is_none(), low_memory);
+
+            drop(client);
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
+    }
 }
