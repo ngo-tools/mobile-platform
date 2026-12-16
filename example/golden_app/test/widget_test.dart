@@ -287,7 +287,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Live preview with real data: read-only, ends after 8 hours.'),
+      find.text(
+        'Live preview with real data: only the approved access, ends after 8 hours.',
+      ),
       findsOneWidget,
     );
 

@@ -359,8 +359,8 @@ class GoldenHome extends StatelessWidget {
                   NgoToolsStatusBanner(
                     status: NgoToolsStatus.warning,
                     message: isGerman
-                        ? 'Live-Vorschau mit echten Daten: nur lesend, endet nach 8 Stunden.'
-                        : 'Live preview with real data: read-only, ends after 8 hours.',
+                        ? 'Live-Vorschau mit echten Daten: nur der freigegebene Zugriff, endet nach 8 Stunden.'
+                        : 'Live preview with real data: only the approved access, ends after 8 hours.',
                   ),
                   const SizedBox(height: NgoToolsLayout.compactSpacing),
                 ],

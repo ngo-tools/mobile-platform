@@ -61,8 +61,8 @@ chat in the app (`chat`).
 For the chat, add `chat` (and its dependency `profile`) to `features.modules`
 of the preview manifest before running `tool/setup_app.dart`, so the preview
 app includes `ngotools_chat_module`; without it the generator leaves the chat
-out. Then request it explicitly, e.g.
-`--modules=contacts,profile,notes,chat`.
+out. Then request it explicitly, e.g. `--modules=contacts,profile,chat`; add
+`notes` only when the user also explicitly asked for conversation notes.
 
 1. Show the printed approval link and code to the user. An organization admin
    opens the link, compares the code and approves. Tell the user to approve
