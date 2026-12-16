@@ -10,7 +10,7 @@ typedef LivePreviewTransport =
     );
 
 /// Modules a live preview can request from NGO.Tools.
-const livePreviewModules = {'contacts', 'events', 'notes', 'profile'};
+const livePreviewModules = {'chat', 'contacts', 'events', 'notes', 'profile'};
 
 /// Resolves the organization origin a live preview is requested from.
 ///

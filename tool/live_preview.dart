@@ -109,13 +109,21 @@ Future<int> runLivePreview(
 }
 
 /// Modules a live preview requests only when passed with `--modules`, never
-/// from the manifest: `notes` also grants write access to contact notes.
-const _explicitOnlyModules = {'notes'};
+/// from the manifest: `notes` also grants write access to contact notes and
+/// `chat` signs the app into the chat, where it can send messages.
+const _explicitOnlyModules = {'chat', 'notes'};
 
-String _accessNotice(List<String> modules) => modules.contains('notes')
-    ? 'Die App darf danach 8 Stunden lang lesen und Gesprächsnotizen an '
-          'Kontakten anlegen.'
-    : 'Die App darf danach 8 Stunden lang lesen.';
+String _accessNotice(List<String> modules) {
+  final writes = [
+    if (modules.contains('notes')) 'Gesprächsnotizen an Kontakten anlegen',
+    if (modules.contains('chat'))
+      'sich im Chat anmelden und dort Nachrichten senden',
+  ];
+
+  return writes.isEmpty
+      ? 'Die App darf danach 8 Stunden lang lesen.'
+      : 'Die App darf danach 8 Stunden lang lesen und ${writes.join(' sowie ')}.';
+}
 
 void _requireMatch(
   LivePreviewConfiguration configuration,

@@ -89,8 +89,10 @@ those values during the workflow.
    `CODEX_HOME`.
 7. In the generated preview, read `AGENTS.md`, `APP_BRIEF.md`, and
    `docs/MODULES.md`. Record the selected starting modules and known user
-   requirements. Use only modules marked `available`. Leave unknown future
-   product scope open instead of inventing it.
+   requirements. Use only modules marked `available`; the planned modules
+   `notes` and `chat` only when the user explicitly asked for them, as
+   described in the workflow. Leave unknown future product scope open instead
+   of inventing it.
 8. Request the live preview with `tool/live_preview.dart` as described in the
    workflow, adding `--base-url="$PREVIEW_BASE_URL"` only when the user named
    another instance. Show the approval link and code, and wait for the admin. If live
@@ -146,7 +148,8 @@ the tenant after seeing or declining the local preview.
 - The first preview runs locally. It may contact the tenant only through
   `tool/live_preview.dart`, which needs a human admin approval and grants
   8 hours of read-only access to the selected modules (write access only to
-  contact notes, when the user explicitly asked for the `notes` module). It
+  contact notes or the chat, when the user explicitly asked for the `notes` or
+  `chat` module). It
   must not start registration, reserve final identifiers, or require legal
   URLs. Never approve a preview on the user's behalf; fall back to synthetic
   fixtures when live previews are unavailable or declined.
