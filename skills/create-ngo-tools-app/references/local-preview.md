@@ -51,11 +51,18 @@ tenant, and the approved configuration brings the instance's API and sign-in
 endpoints. The tool
 takes the redirect, locales and modules from the preview manifest; pass
 `--modules=events,profile` only to narrow the request. Live previews accept
-`contacts`, `events`, `notes` and `profile`. `notes` is a planned module and
-never taken from a preview manifest (the tool ignores a `notes` entry there):
-request it explicitly, e.g.
+`chat`, `contacts`, `events`, `notes` and `profile`. `notes` and `chat` are
+planned modules and never taken from a preview manifest (the tool ignores such
+entries there): request them explicitly, e.g.
 `--modules=contacts,events,notes,profile`, and only when the user explicitly
-asked to read or record conversation notes on contacts.
+asked to read or record conversation notes on contacts (`notes`) or to use the
+chat in the app (`chat`).
+
+For the chat, add `chat` (and its dependency `profile`) to `features.modules`
+of the preview manifest before running `tool/setup_app.dart`, so the preview
+app includes `ngotools_chat_module`; without it the generator leaves the chat
+out. Then request it explicitly, e.g.
+`--modules=contacts,profile,notes,chat`.
 
 1. Show the printed approval link and code to the user. An organization admin
    opens the link, compares the code and approves. Tell the user to approve
@@ -71,10 +78,13 @@ asked to read or record conversation notes on contacts.
 The preview token can read only the approved modules (`profile:read`,
 `contacts:read`, `events:read`). Writing actions, such as answering event
 availability, are rejected and the app shows a read-only notice. The only
-exception is `notes`: it grants `contact-notes:read` and `contact-notes:write`
-for the notes on a contact (`/api/v3/contacts/{id}/notes`, list and create
-only; notes cannot be changed or deleted). Tell the user that the admin
-approves write access to conversation notes. Admins can revoke a preview at any
+exceptions are `notes` and `chat`. `notes` grants `contact-notes:read` and
+`contact-notes:write` for the notes on a contact
+(`/api/v3/contacts/{id}/notes`, list and create only; notes cannot be changed
+or deleted). `chat` grants `chat:read` and `chat:login`: the app signs the
+approving person into the organization's chat, shows their rooms and can send
+messages in their name. Tell the user that the admin approves write access to
+conversation notes or the chat. Admins can revoke a preview at any
 time under Settings → Mobile Apps.
 
 ## Show the preview

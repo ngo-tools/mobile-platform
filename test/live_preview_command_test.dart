@@ -150,6 +150,32 @@ features:
     expect(out, contains('lesen und Gesprächsnotizen an Kontakten anlegen.'));
   });
 
+  test('requests chat only when passed explicitly with --modules', () async {
+    final (out, requested) = await start(
+      const [],
+      manifestModules: '[chat, contacts, profile]',
+    );
+
+    expect(requested.single, ['contacts', 'profile']);
+    expect(out, contains('8 Stunden lang lesen.'));
+    expect(out, isNot(contains('Chat')));
+  });
+
+  test('discloses the chat sign-in before the approval', () async {
+    final (out, requested) = await start(const [
+      '--modules=contacts,profile,notes,chat',
+    ]);
+
+    expect(requested.single, ['contacts', 'profile', 'notes', 'chat']);
+    expect(
+      out,
+      contains(
+        'lesen und Gesprächsnotizen an Kontakten anlegen sowie sich im Chat '
+        'anmelden und dort Nachrichten senden.',
+      ),
+    );
+  });
+
   test('keeps production as the default without --base-url', () {
     expect(
       livePreviewBaseUrl('synthetic-demo'),
